@@ -79,6 +79,51 @@
     position:absolute;top:6px;right:6px;width:36px;height:36px;border:none;border-radius:50%;
     background:transparent;color:#f3c3d0;font-size:20px;cursor:pointer;padding:0;
   }
+  /* ---- full-screen view: only the mosaic, nothing else on screen ---- */
+  body.fs-lock{overflow:hidden}
+  .stage.fs{
+    position:fixed;inset:0;z-index:1000;margin:0;max-width:none;
+    width:100vw!important;height:100vh!important;
+    width:100dvw!important;height:100dvh!important;
+    border:none;border-radius:0;background:#000;
+  }
+  .stage.fs.rotated{
+    inset:auto;left:50%;top:50%;
+    width:100vh!important;height:100vw!important;
+    width:100dvh!important;height:100dvw!important;
+    transform:translate(-50%,-50%) rotate(90deg);
+  }
+  .stage::backdrop{background:#000}
+  .stage.fs .badge,.stage.fs .zoomctl{display:none}
+  .stage.fs .card{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .fsbar{
+    position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;
+    transform:translate(-50%,-8px);z-index:8;display:none;align-items:center;gap:4px;
+    padding:5px;border-radius:999px;background:rgba(18,7,12,.72);
+    border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px);
+    opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s ease;
+  }
+  .stage.fs .fsbar{display:flex}
+  .fsbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .fsbar button{
+    min-height:38px;padding:6px 15px;border:none;border-radius:999px;background:transparent;
+    color:#f3c3d0;font:inherit;font-weight:600;font-size:14.5px;cursor:pointer;
+  }
+  .fsbar button[aria-pressed="true"]{background:var(--rose);color:#fff}
+  .fsbar .fs-exit{width:38px;padding:0;font-size:20px;line-height:1;color:#fff}
+  .orient{
+    display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:999px;
+    border:1.5px solid var(--line);background:var(--surface);
+  }
+  .orient button{
+    min-height:38px;padding:6px 14px;border:none;border-radius:999px;background:transparent;
+    color:var(--muted);font:inherit;font-weight:600;font-size:14.5px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:7px;
+  }
+  .orient button[aria-pressed="true"]{background:var(--rose);color:#fff}
+  .orient svg{display:block}
+  .btn.fs-btn{border-color:var(--rose);color:var(--rose)}
+  .btn.fs-btn svg{width:17px;height:17px;display:block}
   .controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0 4px}
   .btn{
     min-height:46px;padding:10px 20px;border-radius:999px;border:1.5px solid var(--line);
@@ -220,6 +265,7 @@
   @media (prefers-reduced-motion: reduce){
     .card{transition:none;animation:none}
     .progress .bar{transition:none}
+    .fsbar{transition:none}
   }
 </style>
 </head>
@@ -228,7 +274,7 @@
   <header>
     <h1 id="title"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path fill="#d61c4e" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><span id="titleText">I love <span class="you">you</span></span></h1>
     <p class="stats"><b>60 languages</b> · <span id="count">…</span> times</p>
-    <p class="hint">No photo underneath — the picture is made only of words. Pinch to zoom, tap any word to read it big.</p>
+    <p class="hint">No photo underneath — the picture is made only of words. Pinch to zoom, tap any word to read it big, or open it full screen.</p>
   </header>
 
   <div class="layout">
@@ -246,6 +292,11 @@
       <div class="phrase" id="cardPhrase"></div>
       <div class="lang" id="cardLang"></div>
     </div>
+    <div class="fsbar" id="fsBar">
+      <button type="button" data-orient="portrait" aria-pressed="true">Portrait</button>
+      <button type="button" data-orient="landscape" aria-pressed="false">Landscape</button>
+      <button type="button" class="fs-exit" id="fsExit" aria-label="Exit full screen">×</button>
+    </div>
   </div>
 
   <div class="controls">
@@ -253,6 +304,11 @@
     <input id="fileInput" type="file" accept="image/*" hidden>
     <button class="btn" id="sampleBtn">Sample photo</button>
     <button class="btn" id="dlBtn">Download PNG ↓</button>
+    <div class="orient" role="group" aria-label="Full screen orientation">
+      <button type="button" data-orient="portrait" aria-pressed="true"><svg width="13" height="18" viewBox="0 0 14 20" aria-hidden="true"><rect x="1.6" y="1.6" width="10.8" height="16.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Portrait</button>
+      <button type="button" data-orient="landscape" aria-pressed="false"><svg width="18" height="13" viewBox="0 0 20 14" aria-hidden="true"><rect x="1.6" y="1.6" width="16.8" height="10.8" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>Landscape</button>
+    </div>
+    <button class="btn fs-btn" id="fsBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Full screen</button>
   </div>
   </div>
 
@@ -418,6 +474,8 @@ var img=null, crop={x:0,y:0,w:0,h:0};
 var scale=0.3, ox=0, oy=0, fitScale=0.3, vw=300, vh=300, dpr=1;
 var selected=null, hovered=null, animId=null, interacted=false;
 var lumLo=0, lumHi=1;
+var fsActive=false, fsOrientation='portrait', orientTouched=false, nativeFs=false;
+var fsRotateReady=false, fsBarTimer=null, fsRotateTimer=null;
 var FONT_STACK="'Hind Siliguri','Noto Sans',system-ui,-apple-system,'Segoe UI',sans-serif";
 var BG='#0d0608';
 
@@ -549,6 +607,7 @@ function prerender(){
 }
 
 function resize(keepCenter){
+  if(fsActive){layoutFs(keepCenter);return;}
   /* stage hugs the picture's shape so words fill it edge to edge, no black bars.
      On desktop it grows with the wide column instead of staying phone-sized. */
   var desktop=window.innerWidth>=1024;
@@ -743,6 +802,128 @@ document.getElementById('zoomOut').addEventListener('click',function(){interacte
 document.getElementById('zoomReset').addEventListener('click',function(){hideCard();fitView(true);});
 document.getElementById('cardClose').addEventListener('click',hideCard);
 
+/* ---- full screen: just the mosaic, in the orientation the user picked.
+   Native full screen + orientation lock where the browser allows it; a
+   plain black overlay (with the picture turned sideways on phones, so
+   turning the phone shows it upright) where it does not. ---- */
+var fsBar=document.getElementById('fsBar');
+function syncOrientation(o){
+  fsOrientation=o;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-orient]'),function(b){
+    b.setAttribute('aria-pressed',b.getAttribute('data-orient')===o?'true':'false');
+  });
+}
+function lockOrientation(){
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      var p=screen.orientation.lock(fsOrientation);
+      if(p&&p.catch)p.catch(function(){});
+    }
+  }catch(e){}
+}
+function layoutFs(keepCenter){
+  var vpLandscape=window.innerWidth>=window.innerHeight;
+  var wantLandscape=fsOrientation==='landscape';
+  var phoneLike=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)&&
+    Math.min(window.innerWidth,window.innerHeight)<=600;
+  stage.classList.toggle('rotated',fsRotateReady&&phoneLike&&vpLandscape!==wantLandscape);
+  var cx=(keepCenter&&vw)?(vw/2-ox)/scale:W/2;
+  var cy=(keepCenter&&vh)?(vh/2-oy)/scale:H/2;
+  var rel=fitScale?scale/fitScale:1;
+  vw=stage.clientWidth;vh=stage.clientHeight;
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(vw*dpr);cv.height=Math.round(vh*dpr);
+  fitScale=Math.min(vw/W,vh/H);
+  if(keepCenter&&interacted){
+    scale=fitScale*rel;
+    ox=vw/2-cx*scale;oy=vh/2-cy*scale;
+    clampPan();
+  }else{
+    /* fill the whole screen edge to edge in the chosen orientation;
+       pinch out (or double-tap) to see the entire picture with bars */
+    scale=Math.max(vw/W,vh/H);centerView();
+  }
+  draw();
+}
+function scheduleRotateFallback(){
+  clearTimeout(fsRotateTimer);
+  fsRotateTimer=setTimeout(function(){
+    fsRotateReady=true;
+    if(fsActive)layoutFs(true);
+  },500);
+}
+function showFsBar(){
+  fsBar.classList.add('show');
+  clearTimeout(fsBarTimer);
+  fsBarTimer=setTimeout(function(){fsBar.classList.remove('show');},2600);
+}
+function enterFs(){
+  if(fsActive||!cells.length)return;
+  fsActive=true;nativeFs=false;interacted=false;fsRotateReady=false;
+  hideCardSilent();
+  stage.classList.add('fs');
+  document.body.classList.add('fs-lock');
+  layoutFs(false);
+  showFsBar();
+  scheduleRotateFallback();
+  var p=null;
+  try{
+    if(stage.requestFullscreen)p=stage.requestFullscreen({navigationUI:'hide'});
+  }catch(e){}
+  if(p&&p.then){
+    p.then(function(){
+      nativeFs=true;lockOrientation();layoutFs(false);
+    }).catch(function(){nativeFs=false;});
+  }else{
+    setTimeout(function(){
+      nativeFs=!!document.fullscreenElement;
+      if(nativeFs){lockOrientation();layoutFs(false);}
+    },80);
+  }
+}
+function exitFs(){
+  if(!fsActive)return;
+  fsActive=false;nativeFs=false;interacted=false;
+  clearTimeout(fsBarTimer);clearTimeout(fsRotateTimer);
+  fsBar.classList.remove('show');
+  stage.classList.remove('fs','rotated');
+  document.body.classList.remove('fs-lock');
+  hideCardSilent();
+  try{
+    if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock();
+  }catch(e){}
+  if(document.fullscreenElement&&document.exitFullscreen){
+    var p=document.exitFullscreen();
+    if(p&&p.catch)p.catch(function(){});
+  }
+  resize(false);
+}
+document.getElementById('fsBtn').addEventListener('click',enterFs);
+document.getElementById('fsExit').addEventListener('click',exitFs);
+Array.prototype.forEach.call(document.querySelectorAll('[data-orient]'),function(b){
+  b.addEventListener('click',function(){
+    orientTouched=true;
+    syncOrientation(b.getAttribute('data-orient'));
+    if(fsActive){
+      fsRotateReady=false;
+      lockOrientation();
+      layoutFs(true);
+      scheduleRotateFallback();
+      showFsBar();
+    }
+  });
+});
+stage.addEventListener('pointerdown',function(){if(fsActive)showFsBar();});
+stage.addEventListener('pointermove',function(e){
+  if(fsActive&&e.pointerType==='mouse'&&e.buttons===0)showFsBar();
+});
+document.addEventListener('keydown',function(e){
+  if(fsActive&&e.key==='Escape'&&!document.fullscreenElement)exitFs();
+});
+document.addEventListener('fullscreenchange',function(){
+  if(!document.fullscreenElement&&fsActive&&nativeFs)exitFs();
+});
+
 /* ---- photo loading ---- */
 function setImage(image,label){
   img=image;
@@ -754,6 +935,9 @@ function setImage(image,label){
   badge.textContent=label;
   hideCardSilent();
   buildMosaic();
+  /* default full-screen orientation follows the picture's own shape,
+     unless the user has already picked one themselves */
+  if(!orientTouched)syncOrientation(H>=W?'portrait':'landscape');
   resize(false);
 }
 function loadSample(){
