@@ -1,0 +1,4 @@
+build/
+*.apk
+*.idsig
+android/app/src/main/assets/index.html
