@@ -145,6 +145,70 @@
   footer{text-align:center;margin-top:34px;color:var(--muted);font-size:14px;line-height:1.6}
   footer .credit{color:var(--ink);font-weight:600}
   footer .handle{color:var(--rose);font-weight:700}
+  /* ---- desktop: a wide two-column studio, mosaic large on the left,
+         word controls in a sticky panel on the right ---- */
+  @media (min-width:1024px){
+    .wrap{max-width:1500px;padding:30px 44px 60px}
+    header{padding:8px 0 24px}
+    .heart{width:40px;height:40px;vertical-align:-6px;margin-right:12px}
+    h1{font-size:clamp(66px,5.6vw,94px)}
+    h1.long{font-size:clamp(46px,3.8vw,64px)}
+    .stats{margin-top:12px;font-size:21px}
+    .hint{font-size:16.5px;max-width:780px;margin:6px auto 0;line-height:1.55}
+    .layout{
+      display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,27vw,430px);
+      gap:34px;align-items:start;max-width:1400px;margin:0 auto;
+    }
+    .stage{max-width:none;border-radius:28px}
+    .badge{top:16px;left:16px;font-size:14px;padding:8px 15px}
+    .zoomctl{top:16px;right:16px;gap:10px}
+    .zoomctl button{width:50px;height:50px;font-size:24px}
+    .card{padding:22px 52px 18px;border-radius:22px}
+    .card .phrase{font-size:clamp(34px,3.4vw,50px)}
+    .card .lang{font-size:15.5px}
+    .controls{margin-top:22px;gap:12px}
+    .btn{min-height:55px;padding:13px 28px;font-size:17px}
+    .panel-col{position:sticky;top:30px;display:flex;flex-direction:column;gap:16px}
+    .custom{margin:0;max-width:none;padding:26px;border-radius:24px}
+    .custom label{font-size:18.5px;margin-bottom:12px}
+    .custom-row{flex-direction:column;gap:12px}
+    .custom-row input{min-height:57px;padding:12px 20px;font-size:17.5px}
+    .custom-row .btn{width:100%}
+    .custom-hint{font-size:15px;margin-top:14px}
+    .presets{gap:9px;margin-top:16px}
+    .preset{min-height:44px;padding:8px 17px;font-size:15px}
+    .progress{margin-top:18px}
+    .progress-text{font-size:14.5px}
+    .density{
+      margin:0;max-width:none;padding:20px 22px;border-radius:22px;
+      display:grid;grid-template-columns:1fr auto;gap:6px 12px;
+      grid-template-areas:"label label" "slider slider" "lo hi";
+    }
+    .density label{grid-area:label;font-size:17px}
+    .density input[type=range]{grid-area:slider;height:42px}
+    .density .ends{font-size:13.5px}
+    .density .ends:nth-of-type(1){grid-area:lo}
+    .density .ends:nth-of-type(2){grid-area:hi;text-align:right}
+    .status{font-size:15px;text-align:left;margin:0;padding:0 6px;line-height:1.55}
+    section{max-width:1200px;margin:64px auto 0}
+    h2{font-size:42px}
+    .sub{font-size:16.5px;margin-bottom:22px}
+    .chips{gap:10px}
+    .chip{min-height:49px;padding:10px 19px;font-size:16px}
+    .chip small{font-size:12.5px}
+    .more{margin-top:20px}
+    .steps{gap:20px}
+    .step{padding:28px 24px;border-radius:20px}
+    .step .n{width:42px;height:42px;font-size:18px;margin-bottom:12px}
+    .step p{font-size:15.5px;line-height:1.55}
+    footer{margin-top:64px;font-size:15.5px}
+  }
+  @media (min-width:1024px) and (hover:hover){
+    .btn,.chip,.preset,.zoomctl button{transition:transform .15s ease,border-color .15s ease,background .15s ease}
+    .btn:hover,.chip:hover,.preset:hover{border-color:var(--rose);transform:translateY(-1px)}
+    .btn.primary:hover{background:var(--rose-dark);border-color:var(--rose-dark)}
+    .zoomctl button:hover{background:rgba(60,16,32,.8)}
+  }
   @media (max-width:560px){
     .steps{grid-template-columns:1fr}
     .step{text-align:left;display:flex;gap:12px;align-items:flex-start}
@@ -167,6 +231,8 @@
     <p class="hint">No photo underneath — the picture is made only of words. Pinch to zoom, tap any word to read it big.</p>
   </header>
 
+  <div class="layout">
+  <div class="stage-col">
   <div class="stage" id="stage">
     <canvas id="cv" role="img" aria-label="Picture formed purely from thousands of tiny phrases in 60 languages, with no photo underneath"></canvas>
     <div class="badge" id="badge">Sample photo</div>
@@ -188,7 +254,9 @@
     <button class="btn" id="sampleBtn">Sample photo</button>
     <button class="btn" id="dlBtn">Download PNG ↓</button>
   </div>
+  </div>
 
+  <div class="panel-col">
   <div class="custom">
     <label for="phraseInput">Your word</label>
     <div class="custom-row">
@@ -210,6 +278,8 @@
     <span class="ends">Unlimited words</span>
   </div>
   <p class="status" id="status" aria-live="polite"></p>
+  </div>
+  </div>
 
   <section>
     <h2>Said in 60 languages</h2>
@@ -479,10 +549,15 @@ function prerender(){
 }
 
 function resize(keepCenter){
-  /* stage hugs the picture's shape so words fill it edge to edge, no black bars */
-  var availW=Math.min(840,stage.parentElement?stage.parentElement.clientWidth-32:840);
-  var desiredH=Math.round(Math.min(availW*H/W,720,window.innerHeight*0.74));
-  desiredH=Math.max(300,desiredH);
+  /* stage hugs the picture's shape so words fill it edge to edge, no black bars.
+     On desktop it grows with the wide column instead of staying phone-sized. */
+  var desktop=window.innerWidth>=1024;
+  var availW=Math.min(desktop?1120:840,stage.parentElement?stage.parentElement.clientWidth:840);
+  var desiredH=desktop
+    ?Math.round(Math.min(availW*H/W,980,Math.max(560,window.innerHeight*0.84)))
+    :Math.round(Math.min(availW*H/W,720,window.innerHeight*0.74));
+  desiredH=Math.max(desktop?520:300,desiredH);
+  if(desktop)desiredH=Math.min(desiredH,Math.round(availW*H/W));
   var desiredW=Math.round(Math.min(availW,desiredH*W/H));
   stage.style.width=desiredW+'px';
   stage.style.height=desiredH+'px';
