@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Manual Android build: aapt2 -> javac -> d8 -> zipalign -> apksigner
-# I Love You Mosaic v1.0 · Created by Walid Hossain · Instagram @phobifez
+# I Love You Mosaic v1.1 · Created by Walid Hossain · Instagram @phobifez
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -47,7 +47,7 @@ if [ ! -f "$SIGNER/iloveyoumosaic.keystore" ]; then
     -dname "CN=Walid Hossain, O=I Love You Mosaic, C=BD" >/dev/null 2>&1
 fi
 PASS="$(cat "$SIGNER/pass.txt")"
-OUT="$ROOT/I Love You Mosaic v1.0.apk"
+OUT="$ROOT/I Love You Mosaic v1.1.apk"
 "$BT/apksigner" sign --ks "$SIGNER/iloveyoumosaic.keystore" \
   --ks-pass "pass:$PASS" --key-pass "pass:$PASS" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
